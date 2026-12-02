@@ -233,6 +233,7 @@ Authorization: Bearer <token>
 
 | Method | Endpoint | Deskripsi | Akses |
 | --- | --- | --- | --- |
+| **GET** | `/` | Info API | Publik |
 | **GET** | `/health` | Cek status server | Publik |
 | **POST** | `/api/auth/register` | Daftar akun baru (selalu role `warga`) | Publik |
 | **POST** | `/api/auth/login` | Login, balikan `{ success: true, data: { user, token } }` | Publik |
