@@ -9,6 +9,20 @@ const VALID_STATUS = ['pending', 'diverifikasi', 'dalam_perbaikan', 'selesai', '
 export async function getAll(req, res, next) {
   try {
     const { status, user_id } = req.query;
+    // Cakupan baca per peran (lanjutan PR #41 yang mengunci detail):
+    // warga hanya laporannya sendiri, tim lapangan hanya laporan yang
+    // pernah ditugaskan kepadanya; admin bebas.
+    if (req.user.role === 'warga') {
+      // Nilai user_id dari query client selalu diabaikan.
+      return res.json({ success: true, data: await Laporan.findAll({ status, user_id: req.user.id }) });
+    }
+    if (req.user.role === 'tim_lapangan') {
+      const tugasSaya = await Perbaikan.findAll({ teknisi_id: req.user.id });
+      const idLaporanSaya = new Set(tugasSaya.map((p) => p.laporan_id));
+      const data = (await Laporan.findAll({ status, user_id }))
+        .filter((l) => idLaporanSaya.has(l.id));
+      return res.json({ success: true, data });
+    }
     res.json({ success: true, data: await Laporan.findAll({ status, user_id }) });
   } catch (err) { next(err); }
 }
@@ -227,6 +241,9 @@ export async function disposisi(req, res, next) {
         laporan_id: laporan.id,
         teknisi_id: tim_lapangan_id,
         status: 'dijadwalkan',
+        // tanggal_mulai diisi sejak disposisi: alur perbaikan resmi
+        // dimulai di sini (laporan ikut jadi dalam_perbaikan).
+        tanggal_mulai: new Date().toISOString().slice(0, 10),
       });
     } catch (err) {
       // Kompensasi: kembalikan status supaya laporan tidak menggantung

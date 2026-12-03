@@ -19,7 +19,9 @@ const router = Router();
 
 router.post('/register', registerLimiter, ctrl.register);
 router.post('/login', loginLimiter, ctrl.login);
-router.post('/google', ctrl.googleLogin);
+// Google login memakai ember yang sama dengan login password: 10
+// percobaan login per IP per 15 menit, apa pun metodenya.
+router.post('/google', loginLimiter, ctrl.googleLogin);
 router.get('/me', authenticate, ctrl.me);
 
 export default router;

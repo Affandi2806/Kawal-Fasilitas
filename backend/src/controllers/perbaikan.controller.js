@@ -100,8 +100,21 @@ export async function update(req, res, next) {
         throw httpError(400, 'Tim lapangan hanya dapat mengubah status perbaikan menjadi dikerjakan, penyelesaian dilakukan lewat penyelesaian tugas');
       }
     }
+    // 'selesai' lewat PATCH ditolak untuk semua peran (termasuk admin):
+    // tanpa foto after, trigger flip laporan gagal diam-diam dan status
+    // perbaikan (selesai) bertentangan dengan laporan (dalam_perbaikan).
+    // Penyelesaian yang benar lewat PUT /api/tugas/:id/selesai, yang
+    // mewajibkan foto after dan dipakai admin juga.
+    if (status === 'selesai') {
+      throw httpError(400, 'Status selesai hanya boleh terjadi lewat penyelesaian tugas (PUT /api/tugas/:id/selesai)');
+    }
     if (status && !VALID_STATUS.includes(status)) {
       throw httpError(400, `status harus salah satu dari: ${VALID_STATUS.join(', ')}`);
+    }
+    // tanggal_mulai: saat pekerjaan mulai dikerjakan dan tanggalnya masih
+    // kosong (baris lama / dibuat langsung tanpa tanggal), isi hari ini.
+    if (status === 'dikerjakan' && !perbaikanSaatIni.tanggal_mulai && req.body.tanggal_mulai === undefined) {
+      req.body.tanggal_mulai = new Date().toISOString().slice(0, 10);
     }
     if (teknisi_id) {
       const teknisi = await findUser(teknisi_id);
